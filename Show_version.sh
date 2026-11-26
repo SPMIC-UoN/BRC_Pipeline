@@ -90,6 +90,10 @@ if [[ ${ShowDiff} == "yes" ]]; then
         5)
             log_Msg 3 "                   Type of Analysis: IDP extractor"
         ;;
+
+        6)
+            log_Msg 3 "                     Type of Analysis: Perfusion"
+        ;;
     esac
 
 		DIFFSEC=$(( ${SEC2} - ${SEC1} ))

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Last update: 09/06/2020
+# Last update: 26/11/2026
 
 # Authors: Stefan Pszczolkowski, Ali-Reza Mohammadi-Nejad, & Stamatios N Sotiropoulos
 #
@@ -28,7 +28,10 @@ processedFolder=`getopt1 "--processedfolder" $@`
 PartialVolumeCorrection=`getopt1 "--pvcmethod" $@`
 PVCFolder=`getopt1 "--pvcfolder" $@`
 regFolder=`getopt1 "--regfolder" $@`
+oxaslFolder=`getopt1 "--oxaslfolder" $@`
+TempFolder=`getopt1 "--tempfolder" $@`
 NameOfaslMRI=`getopt1 "--nameofasl" $@`
+MultiDelay=`getopt1 "--multidelay" $@`
 aslMRI2strTransf=`getopt1 "--asl2strtransf" $@`
 Str2aslMRITransf=`getopt1 "--str2asltransf" $@`
 aslMRI2StandardTransform=`getopt1 "--asl2stdtransf" $@`
@@ -49,7 +52,10 @@ log_Msg 2 "processedFolder:$processedFolder"
 log_Msg 2 "PartialVolumeCorrection:$PartialVolumeCorrection"
 log_Msg 2 "PVCFolder:$PVCFolder"
 log_Msg 2 "regFolder:$regFolder"
+log_Msg 2 "oxaslFolder:$oxaslFolder"
+log_Msg 2 "TempFolder:$TempFolder"
 log_Msg 2 "NameOfaslMRI:$NameOfaslMRI"
+log_Msg 2 "MultiDelay:$MultiDelay"
 log_Msg 2 "aslMRI2strTransf:$aslMRI2strTransf"
 log_Msg 2 "Str2aslMRITransf:$Str2aslMRITransf"
 log_Msg 2 "aslMRI2StandardTransform:$aslMRI2StandardTransform"
@@ -62,6 +68,7 @@ log_Msg 2 "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 #=====================================================================================
 
 regPreFolderName="reg"
+oxaslPreFolderName="oxford_asl"
 dataProFolderName="data"
 data2stdProFolderName="data2std"
 
@@ -70,12 +77,21 @@ data2stdProFolderName="data2std"
 #=====================================================================================
 
 regPreFolder=${preprocFolder}/${regPreFolderName}
+oxaslPreFolder=${preprocFolder}/${oxaslPreFolderName}
 dataProFolder=${processedFolder}/${dataProFolderName}
 data2stdProFolder=${processedFolder}/${data2stdProFolderName}
 
 if [ ! -d ${regPreFolder} ]; then mkdir ${regPreFolder}; fi
 if [ ! -d ${dataProFolder} ]; then mkdir ${dataProFolder}; fi
 if [ ! -d ${data2stdProFolder} ]; then mkdir ${data2stdProFolder}; fi
+
+# copy an image only if it exists (some oxford_asl outputs depend on the acquisition, e.g. arrival time)
+copy_if_exists()
+{
+    if [ `$FSLDIR/bin/imtest $1` = 1 ] ; then
+        $FSLDIR/bin/imcp $1 $2
+    fi
+}
 
 #=====================================================================================
 ###                                   DO WORK
@@ -88,20 +104,30 @@ $FSLDIR/bin/imcp ${regFolder}/${aslMRI2StandardTransform} ${regPreFolder}/${Name
 $FSLDIR/bin/imcp ${regFolder}/${Standard2aslMRITransform} ${regPreFolder}/std2${NameOfaslMRI}
 
 log_Msg 3 "Organizing data folder"
-processed_aslMRI_file_gm=${PVCFolder}/${NameOfaslMRI}_pvc_gm
-processed_aslMRI_file_wm=${PVCFolder}/${NameOfaslMRI}_pvc_wm
-processed_aslMRI2std_file_gm=${PVCFolder}/${NameOfaslMRI}2std_pvc_gm
-processed_aslMRI2std_file_wm=${PVCFolder}/${NameOfaslMRI}2std_pvc_wm
-processed_aslMRI2std_file=${PVCFolder}/${NameOfaslMRI}2std
+oxNative=${oxaslFolder}/native_space
+oxStd=${oxaslFolder}/std_space
 
-$FSLDIR/bin/imcp ${processed_aslMRI2std_file} ${data2stdProFolder}/${NameOfaslMRI}2std
+# CBF in native and standard space
+$FSLDIR/bin/imcp ${oxNative}/perfusion_calib ${dataProFolder}/${NameOfaslMRI}
+$FSLDIR/bin/imcp ${oxNative}/mask ${dataProFolder}/${NameOfaslMRI}_mask
+$FSLDIR/bin/imcp ${oxStd}/perfusion_calib ${data2stdProFolder}/${NameOfaslMRI}2std
 
-if [ $PartialVolumeCorrection = "MLTS" ] ; then
-    $FSLDIR/bin/imcp ${processed_aslMRI_file_gm} ${dataProFolder}/${NameOfaslMRI}_pvc_gm
-    $FSLDIR/bin/imcp ${processed_aslMRI_file_wm} ${dataProFolder}/${NameOfaslMRI}_pvc_wm
-    $FSLDIR/bin/imcp ${processed_aslMRI2std_file_gm} ${data2stdProFolder}/${NameOfaslMRI}2std_pvc_gm
-    $FSLDIR/bin/imcp ${processed_aslMRI2std_file_wm} ${data2stdProFolder}/${NameOfaslMRI}2std_pvc_wm
+# Arrival time is only estimated with multiple PLDs/TIs (for single delay data it is a fixed value)
+if [ $MultiDelay = "YES" ] ; then
+    copy_if_exists ${oxNative}/arrival ${dataProFolder}/${NameOfaslMRI}_arrival
+    copy_if_exists ${oxStd}/arrival ${data2stdProFolder}/${NameOfaslMRI}2std_arrival
 fi
+
+# Partial volume corrected GM/WM CBF (mLTS or BASIL)
+if [ ! $PartialVolumeCorrection = "NONE" ] ; then
+    $FSLDIR/bin/imcp ${PVCFolder}/${NameOfaslMRI}_pvc_gm ${dataProFolder}/${NameOfaslMRI}_pvc_gm
+    $FSLDIR/bin/imcp ${PVCFolder}/${NameOfaslMRI}_pvc_wm ${dataProFolder}/${NameOfaslMRI}_pvc_wm
+    $FSLDIR/bin/imcp ${PVCFolder}/${NameOfaslMRI}2std_pvc_gm ${data2stdProFolder}/${NameOfaslMRI}2std_pvc_gm
+    $FSLDIR/bin/imcp ${PVCFolder}/${NameOfaslMRI}2std_pvc_wm ${data2stdProFolder}/${NameOfaslMRI}2std_pvc_wm
+fi
+
+log_Msg 3 "Keeping full oxford_asl output in ${oxaslPreFolder}"
+mv ${oxaslFolder} ${oxaslPreFolder}
 
 log_Msg 3 ""
 log_Msg 3 "                     END: Organization of the outputs"
@@ -115,3 +141,4 @@ log_Msg 3 "                             ===============                         
 ################################################################################################
 rm -rf ${regFolder}
 rm -rf ${PVCFolder}
+rmdir ${TempFolder} 2>/dev/null || true
