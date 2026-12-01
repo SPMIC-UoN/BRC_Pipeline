@@ -44,6 +44,7 @@ IAF=`getopt1 "--iaf" $@`
 IBF=`getopt1 "--ibf" $@`
 SliceDT=`getopt1 "--slicedt" $@`
 MotionCorrection=`getopt1 "--mc" $@`
+RegionAnalysis=`getopt1 "--regionanalysis" $@`
 CalibMethod=`getopt1 "--cmethod" $@`
 TR=`getopt1 "--tr" $@`
 Cgain=`getopt1 "--cgain" $@`
@@ -80,6 +81,7 @@ log_Msg 2 "CalibMethod:$CalibMethod"
 log_Msg 2 "TR:$TR"
 log_Msg 2 "Cgain:$Cgain"
 log_Msg 2 "PartialVolumeCorrection:$PartialVolumeCorrection"
+log_Msg 2 "RegionAnalysis:$RegionAnalysis"
 log_Msg 2 "LogFile:$LogFile"
 log_Msg 2 "++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++"
 
@@ -144,6 +146,12 @@ if [ $PartialVolumeCorrection = "BASIL" ] ; then
     OxaslOpts="${OxaslOpts} --pvcorr"
 fi
 
+# Region analysis: CBF/arrival statistics in GM/WM and Harvard-Oxford atlas ROIs (native_space/region_analysis/*.csv).
+# oxford_asl uses the struc->std warp (--warp) to bring the atlases into ASL space.
+if [ "$RegionAnalysis" = "YES" ] ; then
+    OxaslOpts="${OxaslOpts} --region-analysis"
+fi
+
 log_Msg 3 "Running: oxford_asl ${OxaslOpts}"
 
 # Keep oxford_asl's temporary files inside the subject folder rather than /tmp
@@ -163,6 +171,10 @@ fi
 if [ ! -f ${OutDir}/native_space/asl2struct.mat ] ; then
     log_Msg 3 "ERROR: oxford_asl did not produce the ASL to structural transformation ${OutDir}/native_space/asl2struct.mat"
     exit 1
+fi
+# A failed region analysis only affects the ASL IDPs (they will be NaN), so warn rather than stop
+if [ "$RegionAnalysis" = "YES" ] && [ ! -f ${OutDir}/native_space/region_analysis/region_analysis.csv ] ; then
+    log_Msg 3 "WARNING: oxford_asl region analysis did not produce ${OutDir}/native_space/region_analysis/region_analysis.csv. See ${OxaslLog}"
 fi
 
 rm -rf ${OxaslTmp} ${FastSrcFolder}

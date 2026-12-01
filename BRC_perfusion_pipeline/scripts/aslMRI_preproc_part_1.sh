@@ -52,6 +52,7 @@ MotionCorrection=`getopt1 "--mc" $@`
 CalibMethod=`getopt1 "--cmethod" $@`
 TR=`getopt1 "--tr" $@`
 Cgain=`getopt1 "--cgain" $@`
+RegionAnalysis=`getopt1 "--regionanalysis" $@`
 superlevel=`getopt1 "--superlevel" $@`
 Subject=`getopt1 "--subject" $@`
 Start_Time=`getopt1 "--start" $@`
@@ -85,6 +86,7 @@ ${BRC_PMRI_SCR}/Image_Quantification.sh \
               --cmethod=${CalibMethod} \
               --tr=${TR} \
               --cgain=${Cgain} \
+              --regionanalysis=${RegionAnalysis} \
               --pvcmethod=${PartialVolumeCorrection} \
               --logfile=${logFile}
 
@@ -137,6 +139,7 @@ esac
 log_Msg 3 "Organizing the outputs"
 ${BRC_PMRI_SCR}/Data_Organization.sh \
       --multidelay=${MultiDelay} \
+      --regionanalysis=${RegionAnalysis} \
       --preprocfolder=${preprocFolder} \
       --processedfolder=${processedFolder} \
       --pvcmethod=${PartialVolumeCorrection} \

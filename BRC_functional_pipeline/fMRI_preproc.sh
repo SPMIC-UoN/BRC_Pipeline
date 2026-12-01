@@ -78,6 +78,7 @@ Usage()
   echo "                                      Default value is 0, means No Temporal Filtering"
   echo " --echospacing_fMRI <value>           Echo Spacing of fMRI image (in sec)"
   echo " --name <folder name>                 Output folder name of the functional analysis pipeline. Default: rfMRI"
+  echo "                                      NB: IDPs (idp_extract.sh) are only extracted from the default folder (rfMRI)"
   echo " --noqc                               Turn off quality control of fMRI data"
   echo " --clean                              Delete all intermediate files"
   echo " --delvolumes <value>                 Delete a number of volumes from the start of the fMRI 4D data"
@@ -590,6 +591,10 @@ log_Msg 2 "EchoSpacing_fMRI: $EchoSpacing_fMRI"
 log_Msg 2 "DelVols: $DelVols"
 log_Msg 2 "RUN: $RUN"
 log_Msg 2 "++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++"
+
+if [ ! "${OutFolderName}" = "rfMRI" ] ; then
+    log_Msg 3 "WARNING: Non-default output folder name (--name ${OutFolderName}). IDPs (idp_extract.sh) are only extracted from analysis/rfMRI, so they will NOT be extracted for this run"
+fi
 
 #=====================================================================================
 ###                                   DO WORK

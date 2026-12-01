@@ -32,6 +32,7 @@ oxaslFolder=`getopt1 "--oxaslfolder" $@`
 TempFolder=`getopt1 "--tempfolder" $@`
 NameOfaslMRI=`getopt1 "--nameofasl" $@`
 MultiDelay=`getopt1 "--multidelay" $@`
+RegionAnalysis=`getopt1 "--regionanalysis" $@`
 aslMRI2strTransf=`getopt1 "--asl2strtransf" $@`
 Str2aslMRITransf=`getopt1 "--str2asltransf" $@`
 aslMRI2StandardTransform=`getopt1 "--asl2stdtransf" $@`
@@ -56,6 +57,7 @@ log_Msg 2 "oxaslFolder:$oxaslFolder"
 log_Msg 2 "TempFolder:$TempFolder"
 log_Msg 2 "NameOfaslMRI:$NameOfaslMRI"
 log_Msg 2 "MultiDelay:$MultiDelay"
+log_Msg 2 "RegionAnalysis:$RegionAnalysis"
 log_Msg 2 "aslMRI2strTransf:$aslMRI2strTransf"
 log_Msg 2 "Str2aslMRITransf:$Str2aslMRITransf"
 log_Msg 2 "aslMRI2StandardTransform:$aslMRI2StandardTransform"
@@ -124,6 +126,15 @@ if [ ! $PartialVolumeCorrection = "NONE" ] ; then
     $FSLDIR/bin/imcp ${PVCFolder}/${NameOfaslMRI}_pvc_wm ${dataProFolder}/${NameOfaslMRI}_pvc_wm
     $FSLDIR/bin/imcp ${PVCFolder}/${NameOfaslMRI}2std_pvc_gm ${data2stdProFolder}/${NameOfaslMRI}2std_pvc_gm
     $FSLDIR/bin/imcp ${PVCFolder}/${NameOfaslMRI}2std_pvc_wm ${data2stdProFolder}/${NameOfaslMRI}2std_pvc_wm
+fi
+
+# Region analysis tables (inputs of the ASL IDPs)
+if [ "$RegionAnalysis" = "YES" ] && [ -d ${oxNative}/region_analysis ] ; then
+    log_Msg 3 "Organizing region analysis tables"
+    regionProFolder=${dataProFolder}/region_analysis
+    if [ -d ${regionProFolder} ] ; then rm -r ${regionProFolder}; fi
+    mkdir ${regionProFolder}
+    cp ${oxNative}/region_analysis/*.csv ${regionProFolder}/
 fi
 
 log_Msg 3 "Keeping full oxford_asl output in ${oxaslPreFolder}"

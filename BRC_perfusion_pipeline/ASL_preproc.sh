@@ -45,7 +45,10 @@ Usage()
   echo " --cgain <value>                      Relative gain between calibration and ASL image (default 1)"
   echo " --pvcmethod <method>                 Partial volume correction method on quantified CBF map"
   echo "                                      Values: NONE (default), BASIL (spatial PVC within oxford_asl) or MLTS (Liang et al. 2012)"
+  echo " --noregion                           Do not run the oxford_asl region analysis (mean CBF/arrival in GM/WM and Harvard-Oxford"
+  echo "                                      atlas ROIs, needed for the ASL IDPs). Default: region analysis is run"
   echo " --name <folder name>                 Output folder name of the perfusion analysis pipeline. Default: aslMRI"
+  echo "                                      NB: IDPs (idp_extract.sh) are only extracted from the default folder (aslMRI)"
   echo " --help                               help"
   echo " "
   echo "Deprecated (still accepted):"
@@ -75,6 +78,7 @@ SliceDT=""
 MotionCorrection="NO"
 CalibMethod="voxel"
 PartialVolumeCorrection="NONE"
+RegionAnalysis="YES"
 OutFolderName="aslMRI"
 superlevel="4"
 PathOfaslMRI=
@@ -127,6 +131,9 @@ while [ "$1" != "" ]; do
                               ;;
 
       --mc )                  MotionCorrection="YES"
+                              ;;
+
+      --noregion )            RegionAnalysis="NO"
                               ;;
 
       --cmethod )             shift
@@ -393,10 +400,15 @@ log_Msg 2 "CalibMethod: $CalibMethod"
 log_Msg 2 "TR: $TR"
 log_Msg 2 "Cgain: $Cgain"
 log_Msg 2 "PartialVolumeCorrection: $PartialVolumeCorrection"
+log_Msg 2 "RegionAnalysis: $RegionAnalysis"
 log_Msg 2 "++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++"
 
 if [ ! "X${TimingWarning}" = X ] ; then
     log_Msg 3 "WARNING: ${TimingWarning}"
+fi
+
+if [ ! "${OutFolderName}" = "aslMRI" ] ; then
+    log_Msg 3 "WARNING: Non-default output folder name (--name ${OutFolderName}). IDPs (idp_extract.sh) are only extracted from analysis/aslMRI, so they will NOT be extracted for this run"
 fi
 
 #=====================================================================================
@@ -439,6 +451,7 @@ Part1Args="--aslmrirawfolder=${aslMRIrawFolder} \
            --cmethod=${CalibMethod} \
            --tr=${TR} \
            --cgain=${Cgain} \
+           --regionanalysis=${RegionAnalysis} \
            --superlevel=${superlevel} \
            --subject=${Subject} \
            --start=${Start_Time} \
